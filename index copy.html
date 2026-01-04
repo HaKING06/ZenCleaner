@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenCleaner | Intelligent Purge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none'%3E%3Cpath d='M50 5L90 25V75L50 95L10 75V25L50 5Z' fill='%230f172a' stroke='%236366f1' stroke-width='4'/%3E%3Cpath d='M55 25L35 55H50L45 80L70 45H50L55 25Z' fill='%23818cf8' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+
+    <style>
+        :root {
+            --bg-body: #020617;
+            --glass-panel: rgba(15, 23, 42, 0.6);
+            --border-light: rgba(255, 255, 255, 0.08);
+            --border-glow: rgba(99, 102, 241, 0.3);
+            --accent: #6366f1; /* Indigo */
+            --accent-glow: #818cf8;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --font-main: 'Plus Jakarta Sans', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-main); }
+
+        body {
+            background-color: var(--bg-body);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0, transparent 50%), 
+                radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.15) 0, transparent 50%);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+
+        /* Arka Plan Izgarası (Grid) */
+        .grid-bg {
+            position: absolute; inset: 0; pointer-events: none; z-index: -1;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 80%);
+        }
+
+        /* --- CONTAINER --- */
+        .layout {
+            display: grid; grid-template-columns: 1fr 450px; gap: 60px;
+            width: 90%; max-width: 1200px;
+            position: relative; z-index: 10;
+        }
+
+        /* --- SOL KISIM (HERO) --- */
+        .hero { display: flex; flex-direction: column; justify-content: center; }
+        
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
+        .logo-svg { width: 48px; height: 48px; filter: drop-shadow(0 0 15px rgba(99, 102, 241, 0.5)); }
+        .brand-name { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+
+        h1 { font-size: 64px; line-height: 1.1; font-weight: 800; margin-bottom: 20px; letter-spacing: -2px; }
+        .gradient-text { background: linear-gradient(135deg, #fff 40%, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        p.subtext { font-size: 18px; color: var(--text-sub); line-height: 1.6; margin-bottom: 40px; max-width: 90%; }
+
+        /* --- ANIMASYONLU BUTON (GÜNCELLENDİ) --- */
+        .cta-btn {
+            background: #fff; color: #020617;
+            padding: 20px 36px; border-radius: 14px; border: none;
+            font-size: 16px; font-weight: 700; cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative; overflow: hidden; /* Animasyon için gerekli */
+            display: inline-flex; align-items: center; gap: 10px; width: fit-content;
+            box-shadow: 0 0 25px rgba(255,255,255,0.15);
+        }
+        
+        /* SHIMMER EFEKTİ */
+        .cta-btn::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
+            transition: 0.5s; animation: shimmer 3s infinite;
+        }
+        @keyframes shimmer { 0% { left: -100%; } 20% { left: 100%; } 100% { left: 100%; } }
+
+        .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 40px rgba(255,255,255,0.3); }
+
+        /* --- SAĞ KISIM (BENTO GRID) --- */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1.5fr 1fr;
+            gap: 15px;
+        }
+
+        .bento-card {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid var(--border-light);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 20px;
+            display: flex; flex-direction: column;
+            transition: 0.3s;
+        }
+        .bento-card:hover { border-color: var(--border-glow); transform: translateY(-2px); }
+
+        /* Terminal Card (Large) */
+        .card-term { grid-column: 1 / 3; position: relative; overflow: hidden; }
+        .term-header { display: flex; justify-content: space-between; font-size: 10px; color: #64748b; margin-bottom: 10px; font-family: var(--font-code); }
+        .term-dots { display: flex; gap: 5px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #334155; }
+        
+        .term-lines { font-family: var(--font-code); font-size: 11px; color: var(--text-sub); display: flex; flex-direction: column; gap: 4px; }
+        .ln { opacity: 0; animation: fadeIn 0.5s forwards; }
+        .ln-ok { color: #4ade80; }
+        .ln-act { color: var(--accent-glow); }
+
+        /* Info Cards (Small) */
+        .card-step { align-items: center; justify-content: center; text-align: center; gap: 10px; }
+        .step-icon { 
+            width: 36px; height: 36px; background: rgba(99, 102, 241, 0.1); 
+            border-radius: 10px; color: var(--accent);
+            display: flex; align-items: center; justify-content: center; 
+        }
+        .step-title { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+        .step-desc { font-size: 11px; color: var(--text-sub); line-height: 1.4; }
+
+        /* --- MODAL (İndirme Ekranı) --- */
+        .modal-wrap {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);
+            z-index: 100; display: none; align-items: center; justify-content: center;
+        }
+        .modal {
+            background: #0f172a; border: 1px solid var(--border-light);
+            padding: 40px; border-radius: 24px; width: 400px; text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8);
+            position: relative; overflow: hidden;
+        }
+        
+        /* DEV TAG (Inside Modal) */
+        .dev-tag {
+            margin-top: 25px; padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            font-family: var(--font-code); font-size: 11px; color: #475569;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .dev-tag span { color: var(--accent); font-weight: bold; }
+
+        .progress-bar { height: 4px; background: #1e293b; border-radius: 2px; margin: 20px 0; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s linear; }
+
+        @keyframes fadeIn { to { opacity: 1; } }
+        @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; text-align: center; } .hero { align-items: center; } .bento-grid { width: 100%; max-width: 500px; margin: 0 auto; } }
+    </style>
+</head>
+<body>
+
+    <div class="grid-bg"></div>
+
+    <div class="layout">
+        <div class="hero">
+            <div class="brand">
+                <svg class="logo-svg" viewBox="0 0 100 100" fill="none">
+                    <path d="M50 5L90 25V75L50 95L10 75V25L50 5Z" fill="rgba(99, 102, 241, 0.2)" stroke="#6366f1" stroke-width="2"/>
+                    <path d="M55 25L35 55H50L45 80L70 45H50L55 25Z" fill="#fff"/>
+                </svg>
+                <span class="brand-name">ZenCleaner</span>
+            </div>
+
+            <h1>Geçmişini <br><span class="gradient-text">Akıllıca Sıfırla.</span></h1>
+            
+            <p class="subtext">
+                YouTube yorumlarını temizlemenin en güvenli yolu. <br>
+                Tarayıcıyı yormaz, arka planda çalışır.
+            </p>
+
+            <button class="cta-btn" id="dlBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Botu İndir (.py)
+            </button>
+        </div>
+
+        <div class="bento-grid">
+            <div class="bento-card card-term">
+                <div class="term-header">
+                    <div class="term-dots"><div class="dot"></div><div class="dot"></div></div>
+                    <span>TERMINAL PREVIEW</span>
+                </div>
+                <div class="term-lines" id="termLines">
+                    </div>
+            </div>
+
+            <div class="bento-card card-step">
+                <div class="step-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                </div>
+                <div>
+                    <div class="step-title">Çalıştır</div>
+                    <div class="step-desc">İndirdiğin .py dosyasını aç. Tarayıcı otomatik başlatır.</div>
+                </div>
+            </div>
+
+            <div class="bento-card card-step">
+                <div class="step-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <div>
+                    <div class="step-title">İzle</div>
+                    <div class="step-desc">Arkanıza yaslanın. Bot silme işlemini kendisi yapar.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-wrap" id="modal">
+        <div class="modal">
+            <h3 style="margin-bottom: 5px;">Paket Hazırlanıyor</h3>
+            <p style="font-size: 13px; color: #64748b;">Zen Mode motoru derleniyor...</p>
+            
+            <div class="progress-bar"><div class="progress-fill" id="bar"></div></div>
+            <div style="font-size: 12px; font-family: var(--font-code); color: #fff;" id="status">Başlatılıyor...</div>
+
+            <div class="dev-tag">
+                code & design by <span>halitguns06.dev</span>
+            </div>
+        </div>
+    </div>
+
+    <a id="downloadLink" style="display:none"></a>
+
+    <script>
+        // --- TERMINAL ANIMASYONU ---
+        const termLines = document.getElementById('termLines');
+        const logs = [
+            {p: "[SYS]", t: "zencleaner_v5_pro başlatılıyor...", c: "ln-prefix"},
+            {p: "[NET]", t: "Tarayıcı oturumuna bağlanıldı.", c: "ln-prefix"},
+            {p: "[OK]",  t: "halitguns06.dev", c: "ln-ok"},
+            {p: "[ACT]", t: "Öğe işleniyor: ID #8A2B", c: "ln-sys"},
+            {p: "[OK]",  t: "Yorum başarıyla silindi.", c: "ln-ok"},
+            {p: "[ACT]", t: "Öğe işleniyor: ID #9C3D", c: "ln-sys"},
+            {p: "[OK]",  t: "Etkinlik kaydı temizlendi.", c: "ln-ok"},
+            {p: "[SYS]", t: "Daha fazla veri için aşağı kaydırılıyor...", c: "ln-sys"},
+        ];
+        
+        logs.forEach((log, i) => {
+            setTimeout(() => {
+                const div = document.createElement('div');
+                div.className = `ln ${log.c}`;
+                div.innerText = `> ${log.t}`;
+                termLines.appendChild(div);
+            }, i * 800);
+        });
+
+        // --- PYTHON KODU (DOĞRUDAN KONSOL AÇMA MODLU) ---
+        const pythonScript = `
+# -*- coding: utf-8 -*-
+import sys, subprocess, time, webbrowser, platform
+
+APP_NAME = "ZenCleaner v5.1"
+TARGET_URL = "https://myactivity.google.com/page?hl=tr&utm_medium=web&utm_source=youtube&page=youtube_comments"
+
+def install(package):
+    try: subprocess.check_call([sys.executable, "-m", "pip", "install", package])
+    except: pass
+
+print(f"\\n   {APP_NAME} | by halitguns06.dev")
+print("   ------------------------------")
+
+required = ["pyautogui", "pyperclip"]
+for lib in required:
+    try: __import__(lib)
+    except: 
+        print(f"[*] Installing {lib}...")
+        install(lib)
+
+try: import pyautogui, pyperclip
+except: sys.exit("[!] Library Error")
+
+# JS PAYLOAD
+js_payload = """
+(async function() {
+    'use strict';
+    var CONFIG = { TARGET_LABEL: 'sil', CONFIRM_TEXTS: ['sil', 'evet', 'onayla', 'confirm', 'delete'], SCROLL_DELAY: 1500, SAFETY_PAUSE: 300 };
+    var stats = { deleted: 0 };
+    var isReady = function(el) {
+        if (!el) return false;
+        var rect = el.getBoundingClientRect();
+        var style = window.getComputedStyle(el);
+        return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+    };
+    async function processDeletion() {
+        var allButtons = Array.from(document.querySelectorAll('button, [role="button"]'));
+        var deleteBtn = allButtons.find(function(btn) {
+            var text = (btn.ariaLabel || btn.innerText || "").toLowerCase();
+            return text.includes(CONFIG.TARGET_LABEL) && isReady(btn);
+        });
+        if (!deleteBtn) {
+            console.log("%c[System] Scrolling...", "color: #fbbf24");
+            window.scrollBy({ top: window.innerHeight, behavior: 'smooth' });
+            await new Promise(function(r) { setTimeout(r, CONFIG.SCROLL_DELAY); });
+            if (!document.querySelector('button')) return console.log("--- DONE ---");
+            return processDeletion();
+        }
+        try {
+            deleteBtn.style.outline = "2px solid #6366f1";
+            deleteBtn.scrollIntoView({ block: "center", behavior: "instant" });
+            deleteBtn.click();
+            var confirmBtn = await new Promise(function(resolve) {
+                var check = function() {
+                    var btn = Array.from(document.querySelectorAll('button, [role="button"]')).find(function(b) {
+                        var t = b.innerText.toLowerCase().trim();
+                        return CONFIG.CONFIRM_TEXTS.includes(t) && isReady(b);
+                    });
+                    if (btn) resolve(btn);
+                };
+                var obs = new MutationObserver(check);
+                obs.observe(document.body, { childList: true, subtree: true });
+                check(); 
+                setTimeout(function() { obs.disconnect(); resolve(null); }, 800);
+            });
+            if (confirmBtn) confirmBtn.click();
+            stats.deleted++;
+            console.clear();
+            console.log("%cZEN CLEANER | Deleted: " + stats.deleted, "font-size: 16px; color: #6366f1; font-weight: bold; background: #1e1e1e; padding: 5px;");
+            await new Promise(function(r) { setTimeout(r, CONFIG.SAFETY_PAUSE); });
+        } catch (e) {}
+        return processDeletion();
+    }
+    console.log("%c ZEN MODE ACTIVE ", "background: #6366f1; color: #fff; padding: 5px; border-radius:3px;");
+    processDeletion();
+})();
+"""
+
+try:
+    pyperclip.copy(js_payload)
+    webbrowser.open(TARGET_URL)
+    
+    print("\\n[AUTO-MODE] DO NOT TOUCH MOUSE/KEYBOARD!")
+    print("Injecting in 5 seconds...")
+    for i in range(5, 0, -1):
+        print(f" >> {i}")
+        time.sleep(1)
+    
+    # KONSOLU DOĞRUDAN AÇMA (Ctrl+Shift+J veya Cmd+Opt+J)
+    print("[+] Geliştirici Konsolu açılıyor...")
+    
+    if platform.system() == 'Darwin':
+        pyautogui.hotkey('command', 'option', 'j')
+    else:
+        # Windows/Linux için Console kısayolu
+        pyautogui.hotkey('ctrl', 'shift', 'j')
+    
+    time.sleep(2.5)
+    
+    # Mac/Windows ayrımı (Yapıştırma komutu)
+    if platform.system() == 'Darwin': pyautogui.hotkey('command', 'v')
+    else: pyautogui.hotkey('ctrl', 'v')
+    
+    time.sleep(0.5)
+    pyautogui.press('enter')
+    
+    input("\\n[DONE] Press Enter to exit...")
+
+except Exception as e: print(e)
+`;
+
+        // --- INDIRME LOGIC ---
+        const btn = document.getElementById('dlBtn');
+        const modal = document.getElementById('modal');
+        const bar = document.getElementById('bar');
+        const status = document.getElementById('status');
+        const dlLink = document.getElementById('downloadLink');
+
+        btn.addEventListener('click', () => {
+            modal.style.display = 'flex';
+            let w = 0;
+            const int = setInterval(() => {
+                w += Math.random() * 5;
+                if(w > 100) w = 100;
+                bar.style.width = w + "%";
+                
+                if(w < 40) status.innerText = "Python ortamı hazırlanıyor...";
+                else if(w < 80) status.innerText = "Script paketleniyor...";
+                else status.innerText = "İndirme başlıyor...";
+
+                if(w === 100) {
+                    clearInterval(int);
+                    const blob = new Blob([pythonScript.trim()], {type: 'text/x-python;charset=utf-8'});
+                    const url = URL.createObjectURL(blob);
+                    dlLink.href = url;
+                    dlLink.download = 'zencleaner_v5_pro.py';
+                    dlLink.click();
+                    setTimeout(() => {
+                        modal.style.display = 'none';
+                        URL.revokeObjectURL(url);
+                        btn.innerHTML = 'İndirme Başarılı';
+                        btn.style.background = '#4ade80'; 
+                    }, 1000);
+                }
+            }, 60);
+        });
+    </script>
+</body>
+</html>

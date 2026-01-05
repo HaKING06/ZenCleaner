@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenCleaner | Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none'%3E%3Cpath d='M50 5L95 27.5V72.5L50 95L5 72.5V27.5L50 5Z' fill='%230f172a' stroke='%236366f1' stroke-width='4'/%3E%3Cpath d='M55 20L35 55H50L45 80L70 45H50L55 20Z' fill='%23818cf8' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+    <style>
+        :root {
+            --bg: #020617;
+            --glass: rgba(15, 23, 42, 0.75);
+            --border: rgba(255, 255, 255, 0.08);
+            --accent: #6366f1;
+            --accent-glow: #818cf8;
+            --success-bg: #064e3b;
+            --success-fg: #34d399;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --font: 'Plus Jakarta Sans', sans-serif;
+            --mono: 'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font); outline: none; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex; flex-direction: column;
+            overflow: hidden;
+            background-image: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #020617 65%);
+        }
+
+        .grid {
+            position: absolute; inset: 0; z-index: -1; pointer-events: none;
+            background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 90%);
+        }
+
+        /* --- NAVBAR --- */
+        .nav {
+            position: absolute; top: 0; right: 0; left: 0;
+            display: flex; justify-content: flex-end;
+            padding: 30px 50px; z-index: 50;
+        }
+
+        .lang-dropdown { position: relative; display: inline-block; }
+        
+        .lang-trigger {
+            background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+            color: var(--text); padding: 10px 16px; border-radius: 12px;
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; gap: 8px; transition: 0.2s;
+        }
+        .lang-trigger:hover { background: rgba(255,255,255,0.1); border-color: var(--accent); }
+        
+        .lang-menu {
+            position: absolute; top: 100%; right: 0; margin-top: 10px;
+            background: #0f172a; border: 1px solid var(--border);
+            border-radius: 12px; width: 140px; 
+            display: none; flex-direction: column;
+            box-shadow: 0 20px 50px -10px rgba(0,0,0,0.8);
+            z-index: 100;
+        }
+        .lang-menu::before { content: ''; position: absolute; top: -15px; left: 0; width: 100%; height: 20px; }
+        .lang-dropdown:hover .lang-menu { display: flex; animation: slideDown 0.2s ease; }
+        
+        .lang-opt {
+            background: none; border: none; color: var(--text-dim);
+            padding: 12px 16px; text-align: left; cursor: pointer; font-size: 13px; font-weight: 500;
+            transition: 0.2s; border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+        .lang-opt:last-child { border-bottom: none; }
+        .lang-opt:hover { background: var(--accent); color: white; }
+        @keyframes slideDown { from {opacity: 0; transform: translateY(-5px);} to {opacity: 1; transform: translateY(0);} }
+
+        /* --- MAIN LAYOUT --- */
+        .container {
+            display: grid; grid-template-columns: 1fr 450px; gap: 40px;
+            width: 90%; max-width: 1100px; margin: auto; height: 100%;
+            align-items: center; padding-bottom: 40px;
+        }
+
+        /* LEFT SIDE */
+        .hero { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+        
+        .brand-header { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+        .brand-logo svg { width: 48px; height: 48px; filter: drop-shadow(0 0 20px rgba(99, 102, 241, 0.6)); }
+        .brand-name { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+
+        h1 { font-size: 64px; font-weight: 800; line-height: 1.05; margin-bottom: 20px; letter-spacing: -1.5px; }
+        .grad-txt { background: linear-gradient(135deg, #fff 40%, var(--accent-glow)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        p { font-size: 16px; color: var(--text-dim); line-height: 1.6; margin-bottom: 40px; max-width: 90%; }
+
+        /* BUTTON STYLES */
+        .btn-main {
+            background: #fff; color: #020617;
+            padding: 18px 36px; border-radius: 14px; border: none;
+            font-size: 15px; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 10px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative; overflow: hidden;
+            box-shadow: 0 0 30px rgba(255,255,255,0.1);
+        }
+        .btn-main::after {
+            content:''; position: absolute; top:0; left:-100%; width:100%; height:100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
+            animation: shine 3s infinite;
+        }
+        @keyframes shine { 0%{left:-100%} 20%{left:100%} 100%{left:100%} }
+        .btn-main:hover { transform: translateY(-3px); box-shadow: 0 15px 50px rgba(255,255,255,0.25); }
+
+        /* SUCCESS STATE FOR BUTTON */
+        .btn-main.success {
+            background: linear-gradient(135deg, #065f46, #047857);
+            color: #d1fae5;
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.4);
+            border: 1px solid #10b981;
+        }
+        .btn-main.success:hover {
+            transform: translateY(0);
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.6);
+        }
+        .btn-main.success svg { stroke: #34d399; }
+
+        /* RIGHT SIDE */
+        .grid-right {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+        }
+        .card {
+            background: var(--glass); border: 1px solid var(--border);
+            border-radius: 20px; padding: 20px; backdrop-filter: blur(20px);
+            display: flex; flex-direction: column; transition: 0.3s;
+        }
+        .card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 10px 30px -5px rgba(0,0,0,0.5); }
+
+        /* Terminal Card */
+        .c-term { grid-column: 1 / 3; height: 240px; padding: 0; overflow: hidden; background: #0b0e14; justify-content: flex-start; }
+        .term-head {
+            padding: 10px 15px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border);
+            display: flex; gap: 6px; align-items: center;
+        }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #334155; }
+        .dot.r {background:#ef4444} .dot.y {background:#f59e0b} .dot.g {background:#10b981}
+        
+        .term-body { padding: 15px; font-family: var(--mono); font-size: 11px; color: #94a3b8; display: flex; flex-direction: column; gap: 5px; }
+        .ln { opacity: 0; animation: fade 0.3s forwards; display: flex; gap: 8px; }
+        .ln-ok { color: #4ade80; } .ln-sys { color: var(--accent); }
+        @keyframes fade { to { opacity: 1; } }
+
+        /* Info Cards */
+        .c-info { align-items: center; text-align: center; gap: 10px; }
+        .icon { width: 38px; height: 38px; background: rgba(99, 102, 241, 0.1); color: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+        .c-title { font-weight: 700; font-size: 14px; color: #fff; margin-bottom: 2px; }
+        .c-desc { font-size: 12px; color: var(--text-dim); line-height: 1.4; }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9);
+            display: none; align-items: center; justify-content: center; z-index: 100;
+        }
+        .modal {
+            background: #0f172a; border: 1px solid var(--border);
+            padding: 40px; border-radius: 24px; width: 420px; text-align: center;
+            box-shadow: 0 0 60px rgba(99, 102, 241, 0.15);
+        }
+        .bar-bg { height: 4px; background: #1e293b; border-radius: 2px; margin: 25px 0 10px 0; overflow: hidden; }
+        .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s linear; }
+        .credits { margin-top: 25px; padding-top: 20px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 11px; color: #475569; }
+        .credits span { color: var(--accent); font-weight: bold; }
+
+        @media (max-width: 1100px) {
+            .container { grid-template-columns: 1fr; text-align: center; padding: 30px; }
+            .hero { align-items: center; margin-bottom: 50px; }
+            .brand-header { justify-content: center; }
+            .grid-right { max-width: 500px; margin: 0 auto; width: 100%; }
+            .nav { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="grid"></div>
+
+    <nav class="nav">
+        <div class="lang-dropdown">
+            <button class="lang-trigger">
+                <span id="cur-lang">Türkçe</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="lang-menu">
+                <button class="lang-opt" onclick="setLang('tr')">Türkçe</button>
+                <button class="lang-opt" onclick="setLang('en')">English</button>
+                <button class="lang-opt" onclick="setLang('es')">Español</button>
+                <button class="lang-opt" onclick="setLang('ru')">Русский</button>
+                <button class="lang-opt" onclick="setLang('zh')">中文</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="hero">
+            <div class="brand-header">
+                <div class="brand-logo">
+                    <svg width="40" height="40" viewBox="0 0 100 100" fill="none"><path d="M50 5L95 27.5V72.5L50 95L5 72.5V27.5L50 5Z" fill="rgba(99, 102, 241, 0.2)" stroke="#6366f1" stroke-width="4"/><path d="M55 20L35 55H50L45 80L70 45H50L55 20Z" fill="#fff" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>
+                </div>
+                <span class="brand-name">ZenCleaner</span>
+            </div>
+
+            <h1 id="txt-h1">Geçmişini <br><span class="grad-txt">Akıllıca Sıfırla.</span></h1>
+            <p id="txt-p">
+                YouTube yorumlarını temizlemenin en güvenli yolu. <br>
+                Tarayıcıyı yormaz, bittiğinde otomatik durur.
+            </p>
+            
+            <button class="btn-main" id="dlBtn">
+                <svg id="btn-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span id="txt-btn">Botu İndir (.py)</span>
+            </button>
+        </div>
+
+        <div class="grid-right">
+            <div class="card c-term">
+                <div class="term-head">
+                    <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+                    <span style="font-family: var(--mono); font-size: 10px; color: #555; margin-left: auto;">system_log.exe</span>
+                </div>
+                <div class="term-body" id="termLines"></div>
+            </div>
+
+            <div class="card c-info">
+                <div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div>
+                <div>
+                    <div class="c-title" id="txt-c1t">Hızlı Başlat</div>
+                    <div class="c-desc" id="txt-c1d">Python dosyasını çalıştır, konsol otomatik açılır.</div>
+                </div>
+            </div>
+
+            <div class="card c-info">
+                <div class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                <div>
+                    <div class="c-title" id="txt-c2t">Tam Güvenlik</div>
+                    <div class="c-desc" id="txt-c2d">İşlem bittiğinde script kendini kapatır.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h3 style="margin-bottom: 10px;" id="mod-h">Hazırlanıyor</h3>
+            <p style="color:#94a3b8; font-size:13px;" id="mod-p">ZenCleaner v16.0 motoru derleniyor...</p>
+            <div class="bar-bg"><div class="bar-fill" id="bar"></div></div>
+            <div style="font-size:11px; font-family:var(--mono); margin-top:5px;" id="status">System Init...</div>
+            <div class="credits">code & design by <span>halitguns06.dev</span></div>
+        </div>
+    </div>
+
+    <a id="downloadLink" style="display:none"></a>
+
+    <script>
+        // --- TRANSLATIONS (DURUM KONTROLLÜ) ---
+        const langData = {
+            tr: {
+                l: "Türkçe",
+                h1: "Geçmişini <br><span class='grad-txt'>Akıllıca Sıfırla.</span>",
+                p: "YouTube yorumlarını temizlemenin en güvenli yolu. <br>Tarayıcıyı yormaz, bittiğinde otomatik durur.",
+                b: "Botu İndir (.py)",
+                success: "İndirme Tamamlandı", // Yeni Başarılı Mesajı
+                c1t: "Hızlı Başlat", c1d: "Python dosyasını çalıştır, konsol otomatik açılır.",
+                c2t: "Tam Güvenlik", c2d: "İşlem bittiğinde script kendini kapatır.",
+                mh: "Hazırlanıyor", mp: "ZenCleaner v16.0 motoru derleniyor..."
+            },
+            en: {
+                l: "English",
+                h1: "Purge History <br><span class='grad-txt'>Intelligently.</span>",
+                p: "The safest way to clean YouTube comments. <br>Lightweight, stops automatically when finished.",
+                b: "Download Bot (.py)",
+                success: "Download Complete",
+                c1t: "Quick Start", c1d: "Run the Python file, console opens automatically.",
+                c2t: "Total Security", c2d: "Script closes itself when the task is done.",
+                mh: "Preparing", mp: "Compiling ZenCleaner v16.0 engine..."
+            },
+            es: {
+                l: "Español",
+                h1: "Borra Historial <br><span class='grad-txt'>Inteligentemente.</span>",
+                p: "La forma más segura de limpiar comentarios de YouTube. <br>Ligero, se detiene automáticamente al terminar.",
+                b: "Descargar Bot (.py)",
+                success: "Descarga Completa",
+                c1t: "Inicio Rápido", c1d: "Ejecuta el archivo Python, la consola se abre sola.",
+                c2t: "Seguridad Total", c2d: "El script se cierra al finalizar la tarea.",
+                mh: "Preparando", mp: "Compilando motor ZenCleaner v16.0..."
+            },
+            ru: {
+                l: "Русский",
+                h1: "Умная Очистка <br><span class='grad-txt'>Истории.</span>",
+                p: "Самый безопасный способ удалить комментарии YouTube. <br>Легкий, автоматически останавливается.",
+                b: "Скачать (.py)",
+                success: "Скачивание Завершено",
+                c1t: "Быстрый старт", c1d: "Запустите Python, консоль откроется сама.",
+                c2t: "Безопасность", c2d: "Скрипт закрывается по завершении.",
+                mh: "Подготовка", mp: "Компиляция ZenCleaner v16.0..."
+            },
+            zh: {
+                l: "中文 (简体)",
+                h1: "智能清除 <br><span class='grad-txt'>历史记录.</span>",
+                p: "清理 YouTube 评论的最安全方式。<br>轻量级，完成后自动停止。",
+                b: "下载机器人 (.py)",
+                success: "下载完成",
+                c1t: "快速启动", c1d: "运行 Python 文件，控制台自动打开。",
+                c2t: "完全安全", c2d: "任务完成后脚本自动关闭。",
+                mh: "准备中", mp: "正在编译 ZenCleaner v16.0..."
+            }
+        };
+
+        let currentLang = 'tr';
+        let isDownloaded = false; // İndirme Durumunu Takip Eder
+
+        function setLang(l) {
+            currentLang = l;
+            const d = langData[l];
+            const btn = document.getElementById('dlBtn');
+            const btnSpan = document.getElementById('txt-btn');
+
+            document.getElementById('cur-lang').innerText = d.l;
+            document.getElementById('txt-h1').innerHTML = d.h1;
+            document.getElementById('txt-p').innerHTML = d.p;
+            
+            // Buton Durumuna Göre Metin
+            if (isDownloaded) {
+                btnSpan.innerText = d.success;
+            } else {
+                btnSpan.innerText = d.b;
+            }
+
+            // Sağ Panel Metinleri (Fixlendi)
+            document.getElementById('txt-c1t').innerText = d.c1t;
+            document.getElementById('txt-c1d').innerText = d.c1d;
+            document.getElementById('txt-c2t').innerText = d.c2t;
+            document.getElementById('txt-c2d').innerText = d.c2d;
+            
+            document.getElementById('mod-h').innerText = d.mh;
+            document.getElementById('mod-p').innerText = d.mp;
+        }
+
+        // --- TERMINAL ANIMATION ---
+        const term = document.getElementById('termLines');
+        const logs = [
+            "> ZenEngine v16.0 Initialized",
+            "> Mode: Universal Language (Auto)",
+            "> Status: Scanning comments...",
+            "> [SYS] Connection established.",
+            "> [OK] halitguns06.dev - Starting deletion sequence.",
+            "> [SYS] Auto-stopping engine..."
+        ];
+        logs.forEach((l, i) => {
+            setTimeout(() => {
+                const div = document.createElement('div');
+                div.className = "ln";
+                const t = new Date().toLocaleTimeString('en-US',{hour12:false});
+                div.innerHTML = `<span class="ln-time">[${t}]</span> <span class="${l.includes('[OK]') ? 'ln-ok' : (l.includes('[SYS]') ? 'ln-sys' : '')}">${l}</span>`;
+                term.appendChild(div);
+                term.scrollTop = term.scrollHeight;
+            }, i * 700);
+        });
+
+        // --- PYTHON SCRIPT (v15 ile aynı, sorunsuz) ---
+        const pythonScript = `
+# -*- coding: utf-8 -*-
+import sys, subprocess, time, webbrowser, platform
+
+APP_NAME = "ZenCleaner v16.0"
+TARGET_URL = "https://myactivity.google.com/page?hl=tr&utm_medium=web&utm_source=youtube&page=youtube_comments"
+
+def install(package):
+    try: subprocess.check_call([sys.executable, "-m", "pip", "install", package])
+    except: pass
+
+print("\\n   " + APP_NAME + " | by halitguns06.dev")
+print("   ----------------------------------")
+
+required = ["pyautogui", "pyperclip"]
+for lib in required:
+    try: __import__(lib)
+    except: 
+        print("[*] Installing " + lib + "...")
+        install(lib)
+
+try: import pyautogui, pyperclip
+except: sys.exit("[!] Library Error")
+
+js_payload = r"""
+(async function() {
+    'use strict';
+    const DELETE_KEYS = ['sil', 'kaldır', 'delete', 'remove', 'dismiss', 'eliminar', 'borrar', 'löschen', 'удалить', '删除', '移除'];
+    const CONFIRM_KEYS = ['sil', 'evet', 'onayla', 'delete', 'confirm', 'ok', 'yes', 'eliminar', 'si', 'löschen', 'ja', 'удалить', 'да', '删除', '确定'];
+    const CONFIG = { SCROLL_DELAY: 2000, MAX_RETRIES: 3 };
+    let stats = { deleted: 0, retryCount: 0 };
+
+    const isVisible = (el) => {
+        if (!el) return false;
+        const style = window.getComputedStyle(el);
+        return style.display !== 'none' && style.visibility !== 'hidden' && el.offsetWidth > 0;
+    };
+    const hasKeyword = (text, keys) => {
+        if (!text) return false;
+        return keys.some(k => text.toLowerCase().includes(k));
+    };
+
+    console.log("%c[Zen] Analyzing page...", "color:cyan");
+    const initialCheck = () => {
+        return Array.from(document.querySelectorAll('button')).some(btn => {
+            const txt = btn.innerText || btn.ariaLabel || "";
+            return isVisible(btn) && hasKeyword(txt, DELETE_KEYS);
+        });
+    };
+    if (!initialCheck()) {
+        console.warn("[Zen] Page seems empty, waiting 3s...");
+        await new Promise(r => setTimeout(r, 3000));
+        if (!initialCheck()) {
+            alert("ZenCleaner: No comments found to delete.\\nProcess stopped.");
+            return;
+        }
+    }
+
+    async function runBot() {
+        const allButtons = Array.from(document.querySelectorAll('button, [role="button"]'));
+        const deleteBtn = allButtons.find(btn => {
+            const txt = btn.innerText || btn.ariaLabel || "";
+            return isVisible(btn) && hasKeyword(txt, DELETE_KEYS);
+        });
+
+        if (!deleteBtn) {
+            console.log("%c[System] End of list. Scrolling... (" + (stats.retryCount + 1) + "/" + CONFIG.MAX_RETRIES + ")", "color: orange");
+            let preScroll = document.documentElement.scrollHeight;
+            window.scrollBy({ top: window.innerHeight * 2, behavior: 'smooth' });
+            await new Promise(r => setTimeout(r, CONFIG.SCROLL_DELAY));
+            let postScroll = document.documentElement.scrollHeight;
+
+            if (preScroll === postScroll && stats.retryCount >= CONFIG.MAX_RETRIES) {
+                console.clear();
+                console.log("%c--- PROCESS COMPLETE ---", "background: green; color: white; padding: 10px; font-size: 16px;");
+                alert("ZenCleaner Finished!\\nTotal Deleted: " + stats.deleted);
+                return;
+            }
+            if (preScroll !== postScroll) stats.retryCount = 0;
+            else stats.retryCount++;
+            return runBot();
+        }
+
+        stats.retryCount = 0;
+        try {
+            deleteBtn.style.border = "2px solid #6366f1";
+            deleteBtn.scrollIntoView({ block: "center", behavior: "instant" });
+            deleteBtn.click();
+            const confirmBtn = await new Promise(resolve => {
+                let found = false;
+                const scan = () => {
+                    const btns = Array.from(document.querySelectorAll('button, [role="button"]'));
+                    const c = btns.find(b => isVisible(b) && hasKeyword(b.innerText, CONFIRM_KEYS));
+                    if (c) { found = true; resolve(c); }
+                };
+                scan();
+                if(found) return;
+                const obs = new MutationObserver(() => { scan(); if(found) obs.disconnect(); });
+                obs.observe(document.body, { childList: true, subtree: true });
+                setTimeout(() => { obs.disconnect(); resolve(null); }, 1500);
+            });
+            if (confirmBtn) {
+                confirmBtn.click();
+                stats.deleted++;
+                console.log("[OK] Deleted (" + stats.deleted + ")");
+            }
+            await new Promise(r => setTimeout(r, 350));
+        } catch (e) { console.log(e); }
+        return runBot();
+    }
+    console.log("%c ZenCleaner v16.0 STARTED ", "background: #6366f1; color: #fff; padding: 5px;");
+    runBot();
+})();
+"""
+
+try:
+    pyperclip.copy(js_payload)
+    webbrowser.open(TARGET_URL)
+    print("\\n[AUTO-MODE] Please do not touch mouse/keyboard.")
+    print("Opening Console in 2 seconds...")
+    for i in range(2, 0, -1):
+        print(" >> " + str(i))
+        time.sleep(1)
+    
+    print("[+] Opening Developer Console...")
+    if platform.system() == 'Darwin': pyautogui.hotkey('command', 'option', 'j') 
+    else: pyautogui.hotkey('ctrl', 'shift', 'j') 
+    
+    time.sleep(2)
+    print("[+] Pasting Code...")
+    if platform.system() == 'Darwin': pyautogui.hotkey('command', 'v')
+    else: pyautogui.hotkey('ctrl', 'v')
+    
+    time.sleep(0.5)
+    pyautogui.press('enter')
+    print("\\n[SUCCESS] ZenCleaner is running.")
+    input("[EXIT] Press Enter to close...")
+except Exception as e: print(e)
+`;
+
+        // --- DOWNLOAD LOGIC ---
+        const btn = document.getElementById('dlBtn');
+        const btnText = document.getElementById('txt-btn');
+        const btnIcon = document.getElementById('btn-icon');
+        const modal = document.getElementById('modal');
+        const bar = document.getElementById('bar');
+        const status = document.getElementById('status');
+        const dlLink = document.getElementById('downloadLink');
+
+        btn.addEventListener('click', () => {
+            modal.style.display = 'flex';
+            let w = 0;
+            const int = setInterval(() => {
+                w += Math.random() * 5;
+                if(w > 100) w = 100;
+                bar.style.width = w + "%";
+                
+                if(w < 40) status.innerText = currentLang === 'tr' ? "Python ortamı hazırlanıyor..." : "Checking Python env...";
+                else if(w < 80) status.innerText = currentLang === 'tr' ? "Global Dil Paketi ekleniyor..." : "Injecting Language Pack...";
+                else status.innerText = currentLang === 'tr' ? "İndirme başlıyor..." : "Downloading...";
+
+                if(w === 100) {
+                    clearInterval(int);
+                    const blob = new Blob([pythonScript.trim()], {type: 'text/x-python;charset=utf-8'});
+                    const url = URL.createObjectURL(blob);
+                    dlLink.href = url;
+                    dlLink.download = 'zencleaner_v16.py';
+                    dlLink.click();
+                    
+                    setTimeout(() => {
+                        modal.style.display = 'none';
+                        URL.revokeObjectURL(url);
+                        
+                        // DURUMU GÜNCELLE
+                        isDownloaded = true;
+                        btn.classList.add('success');
+                        
+                        // İKONU DEĞİŞTİR (Checkmark)
+                        btnIcon.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
+                        
+                        // METNİ DİNAMİK OLARAK GÜNCELLE
+                        setLang(currentLang);
+                        
+                    }, 1000);
+                }
+            }, 50);
+        });
+    </script>
+</body>
+</html>
